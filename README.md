@@ -16,7 +16,7 @@ PaperlessLink is now a **full-stack application**:
 - **Sharing** with organization-wide, department-only, or restricted access plus per-user view/organize grants.
 - **Audit trail** for uploads, retrievals, access changes, organization, folder creation, and user administration.
 - **User administration** for administrators: add accounts, change roles, and suspend/restore access.
-- **Authentication** with server-validated passwords and bearer sessions.
+- **Authentication** with server-validated passwords, remember-me sessions, and administrator-assisted password help.
 - **Persistence** so uploads, edits, users, and activity survive restarts and are shared between browsers.
 - **Accessibility**: keyboard-operable views, focus-managed dialogs, labeled controls, visible focus states, and reduced-motion support.
 - **Responsive layout** with a mobile navigation drawer and slide-in document inspector.
@@ -24,7 +24,7 @@ PaperlessLink is now a **full-stack application**:
 
 ## Demo accounts
 
-The seeded account password is **`paperless123`** (configurable with `DEMO_PASSWORD`). Use the quick sign-in buttons or any of these accounts:
+The seeded account password is **`paperless123`** (configurable with `DEMO_PASSWORD`). Sign in with any of these accounts:
 
 | Name             | Email                             | Role            | Department             |
 | ---------------- | --------------------------------- | --------------- | ---------------------- |
@@ -69,7 +69,7 @@ Defaults work without any configuration. To customize the API, copy `backend/.en
 | `MAX_UPLOAD_MB`     | `25`                    | Maximum size per uploaded file.                             |
 | `MAX_UPLOAD_FILES`  | `10`                    | Maximum files per upload request.                           |
 
-For the quick sign-in buttons, either keep `DEMO_PASSWORD=paperless123` or set `VITE_DEMO_PASSWORD` in `frontend/.env` to the same value.
+The login page validates credentials against the API and supports remember-me sessions. Demo passwords are not displayed in the UI; use the seeded accounts above or the password configured through `DEMO_PASSWORD`.
 
 ### Production build
 
@@ -177,6 +177,7 @@ Implemented:
 
 - Passwords are hashed with scrypt and compared using timing-safe equality.
 - Bearer sessions expire after `SESSION_TTL_HOURS`; suspended accounts lose access immediately.
+- Passwords are never written to browser storage. Only opaque session tokens are stored.
 - Document visibility, edit rights, bulk actions, and user administration are enforced by the API.
 - Upload limits, filename sanitization for on-disk paths, and generic 404s for inaccessible records.
 - Login rate limiting per IP/email (10 attempts per minute).
@@ -184,7 +185,7 @@ Implemented:
 
 Still required before production:
 
-- **HTTPS** and secure token storage. Tokens currently live in `localStorage` and media URLs include them as a query parameter.
+- **HTTPS** and secure token storage. Tokens currently live in `localStorage` when “Remember me” is enabled, otherwise in `sessionStorage`; media URLs include them as a query parameter.
 - **Disable demo switches and reset** (`ALLOW_DEMO_SWITCH=false`, `ALLOW_DEMO_RESET=false`) and rotate `DEMO_PASSWORD`.
 - **Database and object storage** (PostgreSQL + S3-compatible storage) instead of single-process JSON and local disk.
 - **Malware scanning, encryption at rest, versioning, retention automation, legal hold, and backups.**

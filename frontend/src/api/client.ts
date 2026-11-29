@@ -12,6 +12,26 @@ import type { UploadSubmission } from '../types/upload';
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '/api';
 const TOKEN_KEY = 'paperlesslink.session.v1';
 
+let inMemoryToken: string | null = null;
+
+function getLocalStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function getSessionStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 export interface RepositorySnapshot {
   users: UserAccount[];
   folders: FolderItem[];
@@ -36,26 +56,74 @@ export class ApiError extends Error {
 }
 
 export function getStoredToken(): string | null {
+  const session = getSessionStorage();
+  if (session) {
+    try {
+      const token = session.getItem(TOKEN_KEY);
+      if (token) return token;
+    } catch {
+      // Fall through to persistent storage.
+    }
+  }
+
+  const local = getLocalStorage();
+  if (local) {
+    try {
+      const token = local.getItem(TOKEN_KEY);
+      if (token) return token;
+    } catch {
+      // Fall back to the in-memory session.
+    }
+  }
+
+  return inMemoryToken;
+}
+
+/**
+ * Persists the session token. "Remember me" uses localStorage so the session
+ * survives browser restarts; otherwise sessionStorage keeps it in this tab only.
+ * Passwords are never stored here.
+ */
+export function storeToken(token: string, remember = true): void {
+  inMemoryToken = token;
+  const local = getLocalStorage();
+  const session = getSessionStorage();
+
   try {
-    return window.localStorage.getItem(TOKEN_KEY);
+    if (remember) {
+      local?.setItem(TOKEN_KEY, token);
+      session?.removeItem(TOKEN_KEY);
+    } else {
+      session?.setItem(TOKEN_KEY, token);
+      local?.removeItem(TOKEN_KEY);
+    }
   } catch {
-    return null;
+    // The session remains usable in memory for this tab even if storage is unavailable.
   }
 }
 
-export function storeToken(token: string): void {
+/** True when the active token is the persistent "remember me" token. */
+export function isPersistentSession(): boolean {
+  const local = getLocalStorage();
+  if (!local) return false;
   try {
-    window.localStorage.setItem(TOKEN_KEY, token);
+    return Boolean(local.getItem(TOKEN_KEY));
   } catch {
-    // The session stays usable in memory for this tab even if storage is unavailable.
+    return false;
   }
 }
 
 export function clearStoredToken(): void {
+  inMemoryToken = null;
   try {
-    window.localStorage.removeItem(TOKEN_KEY);
+    getSessionStorage()?.removeItem(TOKEN_KEY);
   } catch {
-    // Ignore unavailable storage.
+    // Ignore unavailable session storage.
+  }
+  try {
+    getLocalStorage()?.removeItem(TOKEN_KEY);
+  } catch {
+    // Ignore unavailable local storage.
   }
 }
 

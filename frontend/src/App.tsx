@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { LayoutGrid, List, FolderInput, Download, Trash2, RotateCcw, X } from 'lucide-react';
 import type { AccessScope, FileCategory, NavSection, SortDirection, SortField } from './types/dms';
 import type { UploadSubmission } from './types/upload';
+import type { SignInResult } from './types/auth';
 import { formatBytes } from './utils/formatters';
 import { filterAndSortDocuments } from './utils/documentFilters';
 import { useRepository } from './hooks/useRepository';
@@ -369,10 +370,14 @@ export default function App() {
     window.setTimeout(() => setIsSwitchingView(false), 180);
   }
 
-  async function handleSignIn(email: string, password: string): Promise<boolean> {
-    if (!(await signIn(email, password))) return false;
-    resetUiState();
-    return true;
+  async function handleSignIn(
+    email: string,
+    password: string,
+    remember: boolean
+  ): Promise<SignInResult> {
+    const result = await signIn(email, password, remember);
+    if (result.success) resetUiState();
+    return result;
   }
 
   function handleSignOut() {

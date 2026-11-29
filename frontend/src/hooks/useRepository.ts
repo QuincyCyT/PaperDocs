@@ -10,6 +10,7 @@ import type {
   UserRole,
 } from '../types/dms';
 import type { UploadSubmission } from '../types/upload';
+import type { SignInResult } from '../types/auth';
 import {
   canUserAccessDocument,
   canUserManageDocument,
@@ -681,21 +682,20 @@ export function useRepository({ showToast }: UseRepositoryOptions) {
   );
 
   const signIn = useCallback(
-    async (email: string, password: string): Promise<boolean> => {
+    async (email: string, password: string, remember = true): Promise<SignInResult> => {
       try {
         const result = await api.login(email, password);
-        storeToken(result.token);
+        storeToken(result.token, remember);
         const snapshot = await api.getRepository();
         applySnapshot(snapshot, result.token);
         showToast(`Signed in as ${result.user.fullName} (${result.user.role}).`, 'info');
-        return true;
+        return { success: true };
       } catch (error) {
         clearStoredToken();
-        showToast(
-          error instanceof Error ? error.message : 'That account could not sign in.',
-          'info'
-        );
-        return false;
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : 'That account could not sign in.',
+        };
       }
     },
     [applySnapshot, showToast]
@@ -705,7 +705,7 @@ export function useRepository({ showToast }: UseRepositoryOptions) {
     async (userId: string): Promise<boolean> => {
       try {
         const result = await api.switchUser(userId);
-        storeToken(result.token);
+        storeToken(result.token, api.isPersistentSession());
         const snapshot = await api.getRepository();
         applySnapshot(snapshot, result.token);
         showToast(`Switched session to ${result.user.fullName} (${result.user.role}).`, 'info');
@@ -858,7 +858,7 @@ export function useRepository({ showToast }: UseRepositoryOptions) {
     void api
       .resetDemo()
       .then(({ token, repository }) => {
-        storeToken(token);
+        storeToken(token, api.isPersistentSession());
         applySnapshot(repository, token);
         showToast('Demo repository restored to the original seed data.');
       })
