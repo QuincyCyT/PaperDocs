@@ -1,9 +1,14 @@
 node_modules/
 build/
 dist/
+frontend/dist/
+backend/dist/
 coverage/
+backend/data/
+backend/uploads/
 .DS_Store
 *.log
-.env*
+.env
+.env.*
 !.env.example
 public/assets/aistudio/

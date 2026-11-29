@@ -1,0 +1,6 @@
+{
+  "name": "PaperlessLink",
+  "description": "A document management application with a React frontend and an Express/TypeScript API for centralized uploads, organization, search, sharing, and retrieval.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
